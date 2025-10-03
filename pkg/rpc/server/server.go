@@ -208,6 +208,11 @@ func (h *HealthServer) Livez(
 	}), nil
 }
 
+// livezHandler is a simple health check handler that returns 200 OK
+func livezHandler(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+}
+
 // NewServiceHandler creates a new HTTP handler for Store, P2P and Health services
 func NewServiceHandler(store store.Store, peerManager p2p.P2PRPC) (http.Handler, error) {
 	storeServer := NewStoreServer(store)
@@ -215,6 +220,7 @@ func NewServiceHandler(store store.Store, peerManager p2p.P2PRPC) (http.Handler,
 	healthServer := NewHealthServer()
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("/health/live", livezHandler)
 
 	compress1KB := connect.WithCompressMinBytes(1024)
 	reflector := grpcreflect.NewStaticReflector(
