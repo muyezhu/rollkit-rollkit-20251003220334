@@ -85,6 +85,17 @@ The RPC service provides the following methods:
 - `GetMetadata`: Returns metadata for a specific key
 - `SetMetadata`: Sets metadata for a specific key
 
+### Health Check Endpoint
+
+The server also exposes a simple HTTP health check endpoint for DevOps tooling:
+
+- **Endpoint**: `/health/live`
+- **Method**: GET
+- **Response**: HTTP 200 OK with JSON body `{"status":"ok","service":"rollkit"}`
+- **Purpose**: Allows monitoring and orchestration tools to check if the service is running
+
+This endpoint is available without requiring protobuf/gRPC client libraries, making it easy to integrate with standard HTTP-based health check mechanisms.
+
 ## Protocol Buffers
 
 The service is defined in `proto/rollkit/v1/rpc.proto`. The protocol buffer definitions are compiled using the standard Rollkit build process.

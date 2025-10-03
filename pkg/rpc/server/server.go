@@ -237,6 +237,21 @@ func NewServiceHandler(store store.Store, peerManager p2p.P2PRPC) (http.Handler,
 	healthPath, healthHandler := rpc.NewHealthServiceHandler(healthServer)
 	mux.Handle(healthPath, healthHandler)
 
+	// Add simple HTTP health check endpoint at /health/live for DevOps tooling
+	// This endpoint doesn't use protobuf and returns a simple HTTP 200 OK response
+	mux.HandleFunc("/health/live", func(w http.ResponseWriter, r *http.Request) {
+		// Only respond to GET requests
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		
+		// Return 200 OK with a simple JSON response
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok","service":"rollkit"}`))
+	})
+
 	// Use h2c to support HTTP/2 without TLS
 	return h2c.NewHandler(mux, &http2.Server{
 		IdleTimeout:          120 * time.Second,

@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -219,4 +221,44 @@ func TestHealthServer_Livez(t *testing.T) {
 	resp, err := h.Livez(context.Background(), connect.NewRequest(&emptypb.Empty{}))
 	require.NoError(t, err)
 	require.Equal(t, pb.HealthStatus_PASS, resp.Msg.Status)
+}
+
+func TestHTTPHealthLive(t *testing.T) {
+	// Create a mock store and P2P manager
+	mockStore := mocks.NewStore(t)
+	mockP2P := &mocks.P2PRPC{}
+	
+	// Create the service handler
+	handler, err := NewServiceHandler(mockStore, mockP2P)
+	require.NoError(t, err)
+	
+	// Create a test server
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	
+	// Test GET request to /health/live
+	t.Run("GET request returns 200 OK", func(t *testing.T) {
+		resp, err := http.Get(server.URL + "/health/live")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, "application/json", resp.Header.Get("Content-Type"))
+		
+		// Read response body
+		body := make([]byte, 100)
+		n, _ := resp.Body.Read(body)
+		bodyStr := string(body[:n])
+		require.Contains(t, bodyStr, `"status":"ok"`)
+		require.Contains(t, bodyStr, `"service":"rollkit"`)
+	})
+	
+	// Test non-GET request to /health/live
+	t.Run("POST request returns 405 Method Not Allowed", func(t *testing.T) {
+		resp, err := http.Post(server.URL + "/health/live", "application/json", nil)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		
+		require.Equal(t, http.StatusMethodNotAllowed, resp.StatusCode)
+	})
 }

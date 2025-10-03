@@ -97,3 +97,19 @@ func ExampleServer(s store.Store) {
 	log.Println("Store RPC server started on localhost:8080")
 	// The server will continue running until the program exits
 }
+
+// ExampleHealthCheck demonstrates how to check the health of the RPC server
+func ExampleHealthCheck() {
+	// Check the health endpoint using a simple HTTP GET request
+	resp, err := http.Get("http://localhost:8080/health/live")
+	if err != nil {
+		log.Fatalf("Failed to check health: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusOK {
+		log.Println("Server is healthy")
+	} else {
+		log.Printf("Server health check failed with status: %d", resp.StatusCode)
+	}
+}
