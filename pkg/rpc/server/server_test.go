@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -219,4 +221,35 @@ func TestHealthServer_Livez(t *testing.T) {
 	resp, err := h.Livez(context.Background(), connect.NewRequest(&emptypb.Empty{}))
 	require.NoError(t, err)
 	require.Equal(t, pb.HealthStatus_PASS, resp.Msg.Status)
+}
+
+func TestHTTPHealthLive(t *testing.T) {
+	handler := newHealthLiveHTTPHandler()
+
+	tests := []struct {
+		name         string
+		method       string
+		expectedCode int
+		expectedBody string
+		contentType  string
+	}{
+		{"GET returns 200", http.MethodGet, http.StatusOK, `{"status":"PASS"}`, "application/json"},
+		{"POST returns 405", http.MethodPost, http.StatusMethodNotAllowed, "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, "/health/live", nil)
+			rr := httptest.NewRecorder()
+			handler.ServeHTTP(rr, req)
+
+			require.Equal(t, tt.expectedCode, rr.Code)
+			if tt.expectedBody != "" {
+				require.JSONEq(t, tt.expectedBody, rr.Body.String())
+			}
+			if tt.contentType != "" {
+				require.Equal(t, tt.contentType, rr.Header().Get("Content-Type"))
+			}
+		})
+	}
 }
